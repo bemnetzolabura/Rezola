@@ -1,38 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
-
-const API_URL = 'http://localhost:5000';
+import { apiFetch } from '../api';
 
 const Admin = ({ user, logout }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    try {
-      const res = await fetch(`${API_URL}/admin/users`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUsers(data);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch('/admin/users');
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setUsers(data);
+        }
+      } catch (err) {
+        console.error('Error fetching users:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (err) {
-      console.error('Error fetching users:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const stats = {
-    totalUsers: users.length,
-    totalBookings: 156,
-    revenue: 89432
-  };
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -54,7 +47,7 @@ const Admin = ({ user, logout }) => {
       <div className="admin-content">
         <div className="admin-header">
           <h1>Admin Dashboard</h1>
-          <button className="btn-primary">
+          <button className="btn-primary" disabled title="Not implemented yet">
             <Plus size={20} />
             Add Destination
           </button>
@@ -63,15 +56,7 @@ const Admin = ({ user, logout }) => {
         <div className="admin-stats">
           <div className="admin-stat-card">
             <h4>Total Users</h4>
-            <span className="stat-value">{stats.totalUsers}</span>
-          </div>
-          <div className="admin-stat-card">
-            <h4>Total Bookings</h4>
-            <span className="stat-value">{stats.totalBookings}</span>
-          </div>
-          <div className="admin-stat-card">
-            <h4>Revenue</h4>
-            <span className="stat-value">${stats.revenue.toLocaleString()}</span>
+            <span className="stat-value">{users.length}</span>
           </div>
         </div>
 

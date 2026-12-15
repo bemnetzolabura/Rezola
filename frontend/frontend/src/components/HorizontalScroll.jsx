@@ -86,15 +86,13 @@ const HorizontalScroll = ({ user }) => {
 
         if (!section || !container) return;
 
-        const scrollWidth = container.scrollWidth - window.innerWidth;
-
         gsap.to(container, {
-            x: -scrollWidth,
+            x: () => -(container.scrollWidth - window.innerWidth),
             ease: 'none',
             scrollTrigger: {
                 trigger: section,
                 start: 'top top',
-                end: () => `+=${scrollWidth}`,
+                end: () => `+=${Math.max(0, container.scrollWidth - window.innerWidth)}`,
                 pin: true,
                 scrub: 1,
                 anticipatePin: 1,
@@ -107,7 +105,7 @@ const HorizontalScroll = ({ user }) => {
         };
     }, []);
 
-    const handleBook = (dest) => {
+    const handleBook = () => {
         if (!user) {
             navigate('/login');
             return;
@@ -152,7 +150,7 @@ const HorizontalScroll = ({ user }) => {
                                     <span className="amount">${dest.price}</span>
                                     <span className="period">/person</span>
                                 </div>
-                                <button className="book-btn" onClick={() => handleBook(dest)}>
+                                <button className="book-btn" onClick={handleBook}>
                                     Book Now
                                 </button>
                             </div>

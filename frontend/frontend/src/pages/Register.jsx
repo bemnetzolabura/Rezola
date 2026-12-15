@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-
-const API_URL = 'http://localhost:5000';
+import { apiFetch } from '../api';
 
 const Register = ({ login }) => {
   const [formData, setFormData] = useState({
@@ -12,45 +11,35 @@ const Register = ({ login }) => {
     birthday: ''
   });
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setMessage('');
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/register`, {
+      const response = await apiFetch('/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(formData)
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (!data.error) {
-        // Auto login after register
-        const loginRes = await fetch(`${API_URL}/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password
-          })
-        });
-
-        const loginData = await loginRes.json();
-        if (loginData.success) {
-          login(loginData.user);
-          navigate('/dashboard');
-        }
+      if (!response.ok) {
+        setError(data.error || 'Registration failed. Please try again.');
+      } else if (data.requiresEmailConfirmation) {
+        setError('');
+        setMessage(data.message || 'Check your email to confirm your account, then sign in.');
       } else {
-        setError(data.error);
+        login(data.user);
+        navigate('/dashboard');
       }
-    } catch (err) {
+    } catch {
       setError('Registration failed. Please try again.');
     } finally {
       setLoading(false);
@@ -73,6 +62,7 @@ const Register = ({ login }) => {
             <h2>Create Account</h2>
 
             {error && <div className="error-message">{error}</div>}
+            {message && <div className="success-message">{message}</div>}
 
             <div className="form-group">
               <label>Full Name</label>

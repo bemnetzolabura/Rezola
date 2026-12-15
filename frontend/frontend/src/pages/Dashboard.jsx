@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { LayoutDashboard, Calendar, Heart, User, ArrowRight } from 'lucide-react';
 import Navbar from '../components/Navbar';
-
-const API_URL = 'http://localhost:5000';
+import { apiFetch } from '../api';
 
 const Dashboard = ({ user, logout }) => {
   const [bookings, setBookings] = useState([]);
@@ -11,34 +10,31 @@ const Dashboard = ({ user, logout }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchData();
+    let cancelled = false;
+    (async () => {
+      try {
+        const [bookingsRes, favRes] = await Promise.all([
+          apiFetch('/bookings'),
+          apiFetch('/favorites')
+        ]);
+        if (bookingsRes.ok) {
+          const bookingsData = await bookingsRes.json();
+          if (!cancelled) setBookings(bookingsData);
+        }
+        if (favRes.ok) {
+          const favData = await favRes.json();
+          if (!cancelled) setFavorites(favData);
+        }
+      } catch (err) {
+        console.error('Error fetching data:', err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  const fetchData = async () => {
-    try {
-      // Fetch bookings
-      const bookingsRes = await fetch(`${API_URL}/bookings`, {
-        credentials: 'include'
-      });
-      if (bookingsRes.ok) {
-        const bookingsData = await bookingsRes.json();
-        setBookings(bookingsData);
-      }
-
-      // Fetch favorites
-      const favRes = await fetch(`${API_URL}/favorites`, {
-        credentials: 'include'
-      });
-      if (favRes.ok) {
-        const favData = await favRes.json();
-        setFavorites(favData);
-      }
-    } catch (err) {
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -184,10 +180,8 @@ const BookingsPage = ({ bookings }) => (
 const FavoritesPage = ({ favorites, setFavorites }) => {
   const removeFavorite = async (destinationId) => {
     try {
-      await fetch(`${API_URL}/favorites/${destinationId}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      });
+      const res = await apiFetch(`/favorites/${destinationId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`Failed to remove favorite (${res.status})`);
       setFavorites(prev => prev.filter(f => f.destination_id !== destinationId));
     } catch (err) {
       console.error('Error removing favorite:', err);

@@ -2,25 +2,30 @@ import React, { useState } from 'react';
 import { Send } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-
-const API_URL = 'http://localhost:5000';
+import { apiFetch } from '../api';
 
 const Contact = ({ user, logout }) => {
     const [formData, setFormData] = useState({ name: '', email: '', message: '' });
     const [sent, setSent] = useState(false);
+    const [error, setError] = useState('');
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
         try {
-            await fetch(`${API_URL}/contact`, {
+            const res = await apiFetch('/contact', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData)
             });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data.error || 'Could not send message. Please try again.');
+            }
             setSent(true);
             setFormData({ name: '', email: '', message: '' });
         } catch (err) {
-            console.error('Error sending message:', err);
+            setError(err.message || 'Could not send message. Please try again.');
         }
     };
 
@@ -43,6 +48,7 @@ const Contact = ({ user, logout }) => {
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit}>
+                            {error && <div className="error-message">{error}</div>}
                             <div className="form-group">
                                 <label>Name</label>
                                 <input

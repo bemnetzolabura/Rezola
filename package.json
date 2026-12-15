@@ -1,0 +1,13 @@
+{
+  "name": "rezola",
+  "private": true,
+  "description": "Rezola tourism booking app (backend + frontend)",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend/frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend/frontend run dev",
+    "test": "npm --prefix backend test",
+    "lint": "npm --prefix frontend/frontend run lint",
+    "build": "npm --prefix frontend/frontend run build"
+  }
+}

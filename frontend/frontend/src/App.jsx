@@ -9,38 +9,35 @@ import Dashboard from './pages/Dashboard';
 import Admin from './pages/Admin';
 import Contact from './pages/Contact';
 import './App.css';
-const API_URL = 'http://localhost:5000';
+import { apiFetch } from './api';
 const App = () => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    checkAuth();
-  }, []);
-  const checkAuth = async () => {
-    try {
-      const res = await fetch(`${API_URL}/me`, {
-        credentials: 'include'
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch('/me');
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setUser(data);
+        }
+      } catch {
+        console.log('Not logged in');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-    } catch (err) {
-      console.log('Not logged in');
-    } finally {
-      setLoading(false);
-    }
-  };
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const login = (userData) => {
     setUser(userData);
   };
   const logout = async () => {
     try {
-      await fetch(`${API_URL}/logout`, {
-        method: 'POST',
-        credentials: 'include'
-      });
+      await apiFetch('/logout', { method: 'POST' });
     } catch (err) {
       console.error('Logout error:', err);
     }
@@ -50,9 +47,7 @@ const App = () => {
     return (
       <div className="loading-screen">
         <div className="loading-spinner"></div>
-        <p>WORLD TOURISM
-
-        </p>
+        <p>WORLD TOURISM</p>
       </div>
     );
   }
@@ -67,6 +62,7 @@ const App = () => {
         <Route path="/register" element={!user ? <Register login={login} /> : <Navigate to="/dashboard" />} />
         <Route path="/dashboard/*" element={user ? <Dashboard user={user} logout={logout} /> : <Navigate to="/login" />} />
         <Route path="/admin" element={user?.role === 'admin' ? <Admin user={user} logout={logout} /> : <Navigate to="/" />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );

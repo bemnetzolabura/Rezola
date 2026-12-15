@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-
-const API_URL = 'http://localhost:5000';
+import { apiFetch, API_URL } from '../api';
 
 const Login = ({ login }) => {
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -16,22 +15,21 @@ const Login = ({ login }) => {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/login`, {
+      const response = await apiFetch('/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
         body: JSON.stringify(formData)
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
-      if (data.success) {
+      if (response.ok && data.success) {
         login(data.user);
         navigate('/dashboard');
       } else {
         setError(data.message || 'Login failed');
       }
-    } catch (err) {
+    } catch {
       setError('Server error. Please try again.');
     } finally {
       setLoading(false);
